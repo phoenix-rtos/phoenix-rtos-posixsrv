@@ -65,16 +65,19 @@ struct _pipe_t;
 
 
 typedef struct {
+	/* Message handlers, indexed by msg.type */
 	union {
 		struct {
 			handler_t *open, *close, *read, *write, *truncate, *devctl,
 				*create, *destroy, *setattr, *getattr, *getattrall,
 				*lookup, *link, *unlink, *readdir;
-			void (*release)(struct _object_t *);
-			void (*timeout)(request_t *);
 		};
-		handler_t *handlers[mtCount + 2];
+		handler_t *handlers[mtCount];
 	};
+
+	/* Internal callbacks, not reachable by messages */
+	void (*release)(struct _object_t *);
+	void (*timeout)(request_t *);
 } operations_t;
 
 
