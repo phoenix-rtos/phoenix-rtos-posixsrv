@@ -64,7 +64,6 @@ static operations_t pts_ops = {
 	.getattr = pts_getattr_op,
 	.setattr = pts_setattr_op,
 	.devctl = pts_devctl_op,
-	.release = NULL,
 	.timeout = pts_timeout,
 	.release = pts_destroy,
 };
