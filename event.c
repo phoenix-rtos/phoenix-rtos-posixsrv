@@ -83,7 +83,6 @@ static handler_t qmx_openOp;
 
 
 static operations_t sink_ops = {
-	.handlers = { NULL },
 	.open = sink_openOp,
 	.close = sink_closeOp,
 	.write = sink_writeOp,
@@ -95,7 +94,6 @@ static void queue_timeoutCb(request_t *r);
 static void queue_releaseCb(object_t *o);
 
 static operations_t queue_ops = {
-	.handlers = { NULL },
 	.close = queue_closeOp,
 	.write = queue_writeOp,
 	.read = queue_readOp,
@@ -106,7 +104,6 @@ static operations_t queue_ops = {
 
 
 static operations_t qmx_ops = {
-	.handlers = { NULL },
 	.open = qmx_openOp,
 };
 

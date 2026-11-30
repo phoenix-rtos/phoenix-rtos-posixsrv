@@ -71,13 +71,11 @@ typedef struct _pipe_t {
 
 
 static operations_t pipe_server_ops = {
-	.handlers = { NULL },
 	.create = pipe_createOp,
 };
 
 
 static operations_t pipe_ops = {
-	.handlers = { NULL },
 	.open = pipe_openOp,
 	.close = pipe_closeOp,
 	.read = pipe_readOp,

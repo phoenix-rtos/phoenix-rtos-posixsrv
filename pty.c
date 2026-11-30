@@ -56,7 +56,6 @@ static void pts_releaseCb(object_t *o);
 static void pts_timeoutCb(request_t *r);
 
 static operations_t pts_ops = {
-	.handlers = { NULL },
 	.open = pts_openOp,
 	.close = pts_closeOp,
 	.read = pts_readOp,
@@ -70,13 +69,11 @@ static operations_t pts_ops = {
 
 
 static operations_t ptmx_ops = {
-	.handlers = { NULL },
 	.open = ptmx_openOp,
 };
 
 
 static operations_t ptm_ops = {
-	.handlers = { NULL },
 	.close = ptm_closeOp,
 	.read = ptm_readOp,
 	.write = ptm_writeOp,

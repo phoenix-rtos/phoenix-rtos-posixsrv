@@ -142,7 +142,6 @@ static void special_releaseCb(object_t *o)
 
 
 static const operations_t null_ops = {
-	.handlers = { NULL },
 	.open = special_nothingOp,
 	.close = special_nothingOp,
 	.read = null_readOp,
@@ -157,7 +156,6 @@ static const operations_t null_ops = {
 
 
 static const operations_t zero_ops = {
-	.handlers = { NULL },
 	.open = special_nothingOp,
 	.close = special_nothingOp,
 	.read = zero_readOp,
@@ -171,7 +169,6 @@ static const operations_t zero_ops = {
 
 
 static const operations_t full_ops = {
-	.handlers = { NULL },
 	.open = special_nothingOp,
 	.close = special_nothingOp,
 	.read = zero_readOp,
@@ -185,7 +182,6 @@ static const operations_t full_ops = {
 
 
 static const operations_t random_ops = {
-	.handlers = { NULL },
 	.open = special_nothingOp,
 	.close = special_nothingOp,
 	.read = random_readOp,

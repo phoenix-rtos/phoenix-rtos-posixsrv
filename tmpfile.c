@@ -39,13 +39,11 @@ static void tmpfile_releaseCb(object_t *o);
 
 
 static operations_t tmpfile_server_ops = {
-	.handlers = { NULL },
 	.open = tmpfile_openOp,
 };
 
 
 static operations_t tmpfile_ops = {
-	.handlers = { NULL },
 	.close = tmpfile_closeOp,
 	.read = tmpfile_forwardOp,
 	.write = tmpfile_forwardOp,
