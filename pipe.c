@@ -40,8 +40,8 @@
 #define PIPE_TRACE(str, ...)
 
 
-static handler_t pipe_create_op, pipe_write_op, pipe_read_op, pipe_open_op, pipe_close_op, pipe_link_op, pipe_unlink_op;
-static handler_t pipe_setattr_op, pipe_getattr_op, pipe_destroy_op;
+static handler_t pipe_createOp, pipe_writeOp, pipe_readOp, pipe_openOp, pipe_closeOp, pipe_linkOp, pipe_unlinkOp;
+static handler_t pipe_setattrOp, pipe_getattrOp, pipe_destroyOp;
 
 
 static int pipe_lock(handle_t lock, int nonblock)
@@ -52,7 +52,7 @@ static int pipe_lock(handle_t lock, int nonblock)
 }
 
 
-static void pipe_destroy(object_t *o);
+static void pipe_releaseCb(object_t *o);
 
 
 typedef struct _pipe_t {
@@ -72,22 +72,22 @@ typedef struct _pipe_t {
 
 static operations_t pipe_server_ops = {
 	.handlers = { NULL },
-	.create = pipe_create_op,
+	.create = pipe_createOp,
 };
 
 
 static operations_t pipe_ops = {
 	.handlers = { NULL },
-	.open = pipe_open_op,
-	.close = pipe_close_op,
-	.read = pipe_read_op,
-	.write = pipe_write_op,
-	.link = pipe_link_op,
-	.unlink = pipe_unlink_op,
-	.getattr = pipe_getattr_op,
-	.setattr = pipe_setattr_op,
-	.destroy = pipe_destroy_op,
-	.release = pipe_destroy,
+	.open = pipe_openOp,
+	.close = pipe_closeOp,
+	.read = pipe_readOp,
+	.write = pipe_writeOp,
+	.link = pipe_linkOp,
+	.unlink = pipe_unlinkOp,
+	.getattr = pipe_getattrOp,
+	.setattr = pipe_setattrOp,
+	.destroy = pipe_destroyOp,
+	.releaseCb = pipe_releaseCb,
 };
 
 
@@ -148,7 +148,7 @@ int pipe_create(int type, int *id, unsigned open)
 }
 
 
-static request_t *pipe_create_op(object_t *srv, request_t *r)
+static request_t *pipe_createOp(object_t *srv, request_t *r)
 {
 	int id;
 	r->msg.o.err = pipe_create(r->msg.i.create.type, &id, r->msg.i.create.mode);
@@ -167,9 +167,9 @@ static void _pipe_wakeup(pipe_t *p, request_t *r, int retval)
 }
 
 
-static void pipe_destroy(object_t *o)
+static void pipe_releaseCb(object_t *o)
 {
-	PIPE_TRACE("destroy");
+	PIPE_TRACE("release");
 	pipe_t *p = (pipe_t *)o;
 
 	while (p->queue != NULL)
@@ -183,7 +183,7 @@ static void pipe_destroy(object_t *o)
 }
 
 
-static request_t *pipe_destroy_op(object_t *o, request_t *r)
+static request_t *pipe_destroyOp(object_t *o, request_t *r)
 {
 	/* FIXME: anyone can send this message */
 	r->msg.o.err = EOK;
@@ -278,7 +278,7 @@ void pipe_event(pipe_t *p, int type)
 }
 
 
-static request_t *pipe_write_op(object_t *o, request_t *r)
+static request_t *pipe_writeOp(object_t *o, request_t *r)
 {
 	pipe_t *p = (pipe_t *)o;
 	int sz = rq_sz(r), bytes = 0, c, was_empty;
@@ -339,7 +339,7 @@ static request_t *pipe_write_op(object_t *o, request_t *r)
 }
 
 
-static request_t *pipe_read_op(object_t *o, request_t *r)
+static request_t *pipe_readOp(object_t *o, request_t *r)
 {
 	pipe_t *p = (pipe_t *)o;
 	int sz = rq_sz(r), bytes = 0, c, was_full;
@@ -468,7 +468,7 @@ int pipe_open(pipe_t *p, unsigned flags, request_t *r, int *block)
 }
 
 
-static request_t *pipe_open_op(object_t *o, request_t *r)
+static request_t *pipe_openOp(object_t *o, request_t *r)
 {
 	int block = 0;
 
@@ -534,7 +534,7 @@ int pipe_close(pipe_t *p, unsigned flags, request_t *r)
 }
 
 
-static request_t *pipe_close_op(object_t *o, request_t *r)
+static request_t *pipe_closeOp(object_t *o, request_t *r)
 {
 	r->msg.o.err = pipe_close((pipe_t *)o, r->msg.i.openclose.flags, r);
 
@@ -553,7 +553,7 @@ int pipe_link(pipe_t *p, const char *path)
 }
 
 
-static request_t *pipe_link_op(object_t *o, request_t *r)
+static request_t *pipe_linkOp(object_t *o, request_t *r)
 {
 	r->msg.o.err = pipe_link((pipe_t *)o, r->msg.i.data);
 	return r;
@@ -582,14 +582,14 @@ int pipe_unlink(pipe_t *p, const char *path)
 }
 
 
-static request_t *pipe_unlink_op(object_t *o, request_t *r)
+static request_t *pipe_unlinkOp(object_t *o, request_t *r)
 {
 	r->msg.o.err = pipe_unlink((pipe_t *)o, r->msg.i.data);
 	return r;
 }
 
 
-static request_t *pipe_setattr_op(object_t *o, request_t *r)
+static request_t *pipe_setattrOp(object_t *o, request_t *r)
 {
 	PIPE_TRACE("setattr %d", posixsrv_object_id(o));
 	pipe_t *p = (pipe_t *)o;
@@ -607,7 +607,7 @@ static request_t *pipe_setattr_op(object_t *o, request_t *r)
 }
 
 
-static request_t *pipe_getattr_op(object_t *o, request_t *r)
+static request_t *pipe_getattrOp(object_t *o, request_t *r)
 {
 	PIPE_TRACE("getattr %d", posixsrv_object_id(o));
 	int err = 0;

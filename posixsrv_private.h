@@ -76,8 +76,8 @@ typedef struct {
 	};
 
 	/* Internal callbacks, not reachable by messages */
-	void (*release)(struct _object_t *);
-	void (*timeout)(request_t *);
+	void (*releaseCb)(struct _object_t *);
+	void (*timeoutCb)(request_t *);
 } operations_t;
 
 

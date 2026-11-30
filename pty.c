@@ -46,44 +46,44 @@
 #define PTY_CLOSING   (1 << 3)
 
 
-static handler_t pts_write_op, pts_read_op, pts_open_op, pts_close_op, pts_devctl_op, pts_getattr_op, pts_setattr_op;
-static handler_t ptm_write_op, ptm_read_op, ptm_close_op, ptm_devctl_op, ptm_getattr_op, ptm_setattr_op;
-static handler_t ptmx_open_op;
+static handler_t pts_writeOp, pts_readOp, pts_openOp, pts_closeOp, pts_devctlOp, pts_getattrOp, pts_setattrOp;
+static handler_t ptm_writeOp, ptm_readOp, ptm_closeOp, ptm_devctlOp, ptm_getattrOp, ptm_setattrOp;
+static handler_t ptmx_openOp;
 
-static void ptm_destroy(object_t *o);
-static void pts_destroy(object_t *o);
+static void ptm_releaseCb(object_t *o);
+static void pts_releaseCb(object_t *o);
 
-static void pts_timeout(request_t *r);
+static void pts_timeoutCb(request_t *r);
 
 static operations_t pts_ops = {
 	.handlers = { NULL },
-	.open = pts_open_op,
-	.close = pts_close_op,
-	.read = pts_read_op,
-	.write = pts_write_op,
-	.getattr = pts_getattr_op,
-	.setattr = pts_setattr_op,
-	.devctl = pts_devctl_op,
-	.timeout = pts_timeout,
-	.release = pts_destroy,
+	.open = pts_openOp,
+	.close = pts_closeOp,
+	.read = pts_readOp,
+	.write = pts_writeOp,
+	.getattr = pts_getattrOp,
+	.setattr = pts_setattrOp,
+	.devctl = pts_devctlOp,
+	.timeoutCb = pts_timeoutCb,
+	.releaseCb = pts_releaseCb,
 };
 
 
 static operations_t ptmx_ops = {
 	.handlers = { NULL },
-	.open = ptmx_open_op,
+	.open = ptmx_openOp,
 };
 
 
 static operations_t ptm_ops = {
 	.handlers = { NULL },
-	.close = ptm_close_op,
-	.read = ptm_read_op,
-	.write = ptm_write_op,
-	.getattr = ptm_getattr_op,
-	.setattr = ptm_setattr_op,
-	.devctl = ptm_devctl_op,
-	.release = ptm_destroy,
+	.close = ptm_closeOp,
+	.read = ptm_readOp,
+	.write = ptm_writeOp,
+	.getattr = ptm_getattrOp,
+	.setattr = ptm_setattrOp,
+	.devctl = ptm_devctlOp,
+	.releaseCb = ptm_releaseCb,
 };
 
 
@@ -155,7 +155,7 @@ static void pty_destroy(pty_t *pty)
 }
 
 
-static void pts_destroy(object_t *o)
+static void pts_releaseCb(object_t *o)
 {
 	pty_t *pty = pty_slave(o);
 
@@ -186,7 +186,7 @@ static void unlink_pts(pty_t *pty)
 }
 
 
-static void ptm_destroy(object_t *o)
+static void ptm_releaseCb(object_t *o)
 {
 	pty_t *pty = pty_master(o);
 
@@ -219,7 +219,7 @@ static request_t *_pts_write(pty_t *pty, request_t *r)
 }
 
 
-static request_t *pts_write_op(object_t *o, request_t *r)
+static request_t *pts_writeOp(object_t *o, request_t *r)
 {
 	PTY_TRACE("pts_write(%d)", posixsrv_object_id(o));
 	pty_t *pty = pty_slave(o);
@@ -232,7 +232,7 @@ static request_t *pts_write_op(object_t *o, request_t *r)
 }
 
 
-static void pts_timeout(request_t *r)
+static void pts_timeoutCb(request_t *r)
 {
 	pty_t *pty = pty_slave(r->object);
 
@@ -272,7 +272,7 @@ static request_t *_pts_read(pty_t *pty, request_t *r)
 }
 
 
-static request_t *pts_read_op(object_t *o, request_t *r)
+static request_t *pts_readOp(object_t *o, request_t *r)
 {
 	PTY_TRACE("pts_read(%d)", posixsrv_object_id(o));
 	pty_t *pty = pty_slave(o);
@@ -285,7 +285,7 @@ static request_t *pts_read_op(object_t *o, request_t *r)
 }
 
 
-static request_t *pts_open_op(object_t *o, request_t *r)
+static request_t *pts_openOp(object_t *o, request_t *r)
 {
 	PTY_TRACE("pts_open(%d)", posixsrv_object_id(o));
 	pty_t *pty = pty_slave(o);
@@ -309,7 +309,7 @@ static request_t *pts_open_op(object_t *o, request_t *r)
 }
 
 
-static request_t *pts_close_op(object_t *o, request_t *r)
+static request_t *pts_closeOp(object_t *o, request_t *r)
 {
 	PTY_TRACE("pts_close(%d)", posixsrv_object_id(o));
 	pty_t *pty = pty_slave(o);
@@ -335,7 +335,7 @@ static request_t *pts_close_op(object_t *o, request_t *r)
 }
 
 
-static request_t *pts_devctl_op(object_t *o, request_t *r)
+static request_t *pts_devctlOp(object_t *o, request_t *r)
 {
 	const void *in;
 	void *out;
@@ -354,7 +354,7 @@ static request_t *pts_devctl_op(object_t *o, request_t *r)
 }
 
 
-static request_t *ptm_write_op(object_t *o, request_t *r)
+static request_t *ptm_writeOp(object_t *o, request_t *r)
 {
 	PTY_TRACE("ptm_write(%d, %d)", posixsrv_object_id(o), r->msg.i.size);
 	pty_t *pty = pty_master(o);
@@ -466,7 +466,7 @@ static request_t *_ptm_read(pty_t *pty, request_t *r)
 }
 
 
-static request_t *ptm_read_op(object_t *o, request_t *r)
+static request_t *ptm_readOp(object_t *o, request_t *r)
 {
 	PTY_TRACE("ptm_read(%d)", posixsrv_object_id(o));
 	pty_t *pty = pty_master(o);
@@ -479,7 +479,7 @@ static request_t *ptm_read_op(object_t *o, request_t *r)
 }
 
 
-static request_t *ptm_close_op(object_t *o, request_t *r)
+static request_t *ptm_closeOp(object_t *o, request_t *r)
 {
 	pty_t *pty = pty_master(o);
 	int err = EOK;
@@ -507,7 +507,7 @@ static request_t *ptm_close_op(object_t *o, request_t *r)
 }
 
 
-static request_t *pts_setattr_op(object_t *o, request_t *r)
+static request_t *pts_setattrOp(object_t *o, request_t *r)
 {
 	PTY_TRACE("pts_setattr(%d)", posixsrv_object_id(o));
 	pty_t *pty = pty_slave(o);
@@ -525,7 +525,7 @@ static request_t *pts_setattr_op(object_t *o, request_t *r)
 }
 
 
-static request_t *ptm_setattr_op(object_t *o, request_t *r)
+static request_t *ptm_setattrOp(object_t *o, request_t *r)
 {
 	PTY_TRACE("ptm_setattr(%d)", posixsrv_object_id(o));
 
@@ -544,7 +544,7 @@ static request_t *ptm_setattr_op(object_t *o, request_t *r)
 }
 
 
-static request_t *pts_getattr_op(object_t *o, request_t *r)
+static request_t *pts_getattrOp(object_t *o, request_t *r)
 {
 	pty_t *pty = pty_slave(o);
 
@@ -560,7 +560,7 @@ static request_t *pts_getattr_op(object_t *o, request_t *r)
 }
 
 
-static request_t *ptm_getattr_op(object_t *o, request_t *r)
+static request_t *ptm_getattrOp(object_t *o, request_t *r)
 {
 	pty_t *pty = pty_master(o);
 	unsigned ev, rev = 0;
@@ -587,7 +587,7 @@ static request_t *ptm_getattr_op(object_t *o, request_t *r)
 }
 
 
-static request_t *ptm_devctl_op(object_t *o, request_t *r)
+static request_t *ptm_devctlOp(object_t *o, request_t *r)
 {
 	PTY_TRACE("ptm_devctl(%d)", posixsrv_object_id(o));
 	pty_t *pty = pty_master(o);
@@ -768,7 +768,7 @@ static int ptm_create(int *id)
 #undef PTS_NAME_PADDING
 
 
-static request_t *ptmx_open_op(object_t *ptmx, request_t *r)
+static request_t *ptmx_openOp(object_t *ptmx, request_t *r)
 {
 	PTY_TRACE("ptmx_open(%d)", posixsrv_object_id(ptmx));
 	int id, err;
