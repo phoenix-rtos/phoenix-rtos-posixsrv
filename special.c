@@ -33,7 +33,7 @@
 #include "posixsrv_private.h"
 
 
-static request_t *special_link(object_t *o, request_t *r)
+static request_t *special_linkOp(object_t *o, request_t *r)
 {
 	posixsrv_object_ref(o);
 	rq_setResponse(r, 0);
@@ -41,7 +41,7 @@ static request_t *special_link(object_t *o, request_t *r)
 }
 
 
-static request_t *special_unlink(object_t *o, request_t *r)
+static request_t *special_unlinkOp(object_t *o, request_t *r)
 {
 	posixsrv_object_put(o);
 	rq_setResponse(r, 0);
@@ -49,7 +49,7 @@ static request_t *special_unlink(object_t *o, request_t *r)
 }
 
 
-static request_t *special_devctl(object_t *o, request_t *r)
+static request_t *special_devctlOp(object_t *o, request_t *r)
 {
 	unsigned long request;
 	int err = -EINVAL;
@@ -64,34 +64,34 @@ static request_t *special_devctl(object_t *o, request_t *r)
 }
 
 
-static request_t *nothing_op(object_t *o, request_t *r)
+static request_t *special_nothingOp(object_t *o, request_t *r)
 {
 	return r;
 }
 
 
-static request_t *null_read_op(object_t *o, request_t *r)
+static request_t *null_readOp(object_t *o, request_t *r)
 {
 	rq_setResponse(r, 0);
 	return r;
 }
 
 
-static request_t *null_write_op(object_t *o, request_t *r)
+static request_t *null_writeOp(object_t *o, request_t *r)
 {
 	rq_setResponse(r, r->msg.i.size);
 	return r;
 }
 
 
-static request_t *full_write_op(object_t *o, request_t *r)
+static request_t *full_writeOp(object_t *o, request_t *r)
 {
 	rq_setResponse(r, -ENOSPC);
 	return r;
 }
 
 
-static request_t *zero_read_op(object_t *o, request_t *r)
+static request_t *zero_readOp(object_t *o, request_t *r)
 {
 	memset(r->msg.o.data, 0, r->msg.o.size);
 	rq_setResponse(r, r->msg.o.size);
@@ -99,7 +99,7 @@ static request_t *zero_read_op(object_t *o, request_t *r)
 }
 
 
-static request_t *random_read_op(object_t *o, request_t *r)
+static request_t *random_readOp(object_t *o, request_t *r)
 {
 	size_t len = r->msg.o.size;
 
@@ -119,7 +119,7 @@ static request_t *random_read_op(object_t *o, request_t *r)
 }
 
 
-static request_t *null_getattr_op(object_t *o, request_t *r)
+static request_t *null_getattrOp(object_t *o, request_t *r)
 {
 	int err = (r->msg.i.attr.type == atPollStatus) ? POLLOUT : -EINVAL;
 	rq_setResponse(r, err);
@@ -127,7 +127,7 @@ static request_t *null_getattr_op(object_t *o, request_t *r)
 }
 
 
-static request_t *zero_getattr_op(object_t *o, request_t *r)
+static request_t *zero_getattrOp(object_t *o, request_t *r)
 {
 	int err = (r->msg.i.attr.type == atPollStatus) ? POLLOUT : -EINVAL;
 	rq_setResponse(r, err);
@@ -135,66 +135,62 @@ static request_t *zero_getattr_op(object_t *o, request_t *r)
 }
 
 
-static void special_release(object_t *o)
+static void special_releaseCb(object_t *o)
 {
 	free(o);
 }
 
 
 static const operations_t null_ops = {
-	.handlers = { NULL },
-	.open = nothing_op,
-	.close = nothing_op,
-	.read = null_read_op,
-	.write = null_write_op,
-	.getattr = null_getattr_op,
-	.truncate = nothing_op,
-	.link = special_link,
-	.unlink = special_unlink,
-	.release = special_release,
-	.devctl = special_devctl
+	.open = special_nothingOp,
+	.close = special_nothingOp,
+	.read = null_readOp,
+	.write = null_writeOp,
+	.getattr = null_getattrOp,
+	.truncate = special_nothingOp,
+	.link = special_linkOp,
+	.unlink = special_unlinkOp,
+	.releaseCb = special_releaseCb,
+	.devctl = special_devctlOp
 };
 
 
 static const operations_t zero_ops = {
-	.handlers = { NULL },
-	.open = nothing_op,
-	.close = nothing_op,
-	.read = zero_read_op,
-	.write = null_write_op,
-	.getattr = zero_getattr_op,
-	.link = special_link,
-	.unlink = special_unlink,
-	.release = special_release,
-	.devctl = special_devctl
+	.open = special_nothingOp,
+	.close = special_nothingOp,
+	.read = zero_readOp,
+	.write = null_writeOp,
+	.getattr = zero_getattrOp,
+	.link = special_linkOp,
+	.unlink = special_unlinkOp,
+	.releaseCb = special_releaseCb,
+	.devctl = special_devctlOp
 };
 
 
 static const operations_t full_ops = {
-	.handlers = { NULL },
-	.open = nothing_op,
-	.close = nothing_op,
-	.read = zero_read_op,
-	.write = full_write_op,
-	.getattr = zero_getattr_op,
-	.link = special_link,
-	.unlink = special_unlink,
-	.release = special_release,
-	.devctl = special_devctl
+	.open = special_nothingOp,
+	.close = special_nothingOp,
+	.read = zero_readOp,
+	.write = full_writeOp,
+	.getattr = zero_getattrOp,
+	.link = special_linkOp,
+	.unlink = special_unlinkOp,
+	.releaseCb = special_releaseCb,
+	.devctl = special_devctlOp
 };
 
 
 static const operations_t random_ops = {
-	.handlers = { NULL },
-	.open = nothing_op,
-	.close = nothing_op,
-	.read = random_read_op,
-	.write = null_write_op,
-	.getattr = zero_getattr_op,
-	.link = special_link,
-	.unlink = special_unlink,
-	.release = special_release,
-	.devctl = special_devctl
+	.open = special_nothingOp,
+	.close = special_nothingOp,
+	.read = random_readOp,
+	.write = null_writeOp,
+	.getattr = zero_getattrOp,
+	.link = special_linkOp,
+	.unlink = special_unlinkOp,
+	.releaseCb = special_releaseCb,
+	.devctl = special_devctlOp
 };
 
 

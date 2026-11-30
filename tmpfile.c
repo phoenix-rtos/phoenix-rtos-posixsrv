@@ -34,25 +34,23 @@
 #define TMPFILE_PATH     "/var/tmp/tmpfile_"
 #define TMPFILE_PATH_MAX TMPFILE_PATH "2147483647"
 
-static handler_t tmpfile_open_op, tmpfile_close_op, tmpfile_fw_op;
-static void tmpfile_release_op(object_t *o);
+static handler_t tmpfile_openOp, tmpfile_closeOp, tmpfile_forwardOp;
+static void tmpfile_releaseCb(object_t *o);
 
 
 static operations_t tmpfile_server_ops = {
-	.handlers = { NULL },
-	.open = tmpfile_open_op,
+	.open = tmpfile_openOp,
 };
 
 
 static operations_t tmpfile_ops = {
-	.handlers = { NULL },
-	.close = tmpfile_close_op,
-	.read = tmpfile_fw_op,
-	.write = tmpfile_fw_op,
-	.getattr = tmpfile_fw_op,
-	.getattrall = tmpfile_fw_op,
+	.close = tmpfile_closeOp,
+	.read = tmpfile_forwardOp,
+	.write = tmpfile_forwardOp,
+	.getattr = tmpfile_forwardOp,
+	.getattrall = tmpfile_forwardOp,
 	/* TODO: implement missing ops */
-	.release = tmpfile_release_op,
+	.releaseCb = tmpfile_releaseCb,
 };
 
 
@@ -66,7 +64,7 @@ typedef struct _tmpfile_t {
 } tmpfile_t;
 
 
-static request_t *tmpfile_fw_op(object_t *o, request_t *r)
+static request_t *tmpfile_forwardOp(object_t *o, request_t *r)
 {
 	TMP_TRACE("forward operation type %d", r->msg.type);
 	int err;
@@ -85,7 +83,7 @@ static request_t *tmpfile_fw_op(object_t *o, request_t *r)
 }
 
 
-static request_t *tmpfile_close_op(object_t *o, request_t *r)
+static request_t *tmpfile_closeOp(object_t *o, request_t *r)
 {
 	TMP_TRACE("close operation");
 	posixsrv_object_destroy(o);
@@ -108,7 +106,7 @@ static inline int tmpfile_sprintPath(char *pathbuf, int id)
 }
 
 
-static void tmpfile_release_op(object_t *o)
+static void tmpfile_releaseCb(object_t *o)
 {
 	TMP_TRACE("release operation");
 	tmpfile_t *tmpfile = (tmpfile_t *)o;
@@ -150,20 +148,20 @@ static int tmpfile_open(void)
 	tmpfile->id = posixsrv_object_id(&tmpfile->o);
 	err = tmpfile_sprintPath(path, tmpfile->id);
 	if (err < 0) {
-		tmpfile_close_op(&tmpfile->o, NULL);
+		tmpfile_closeOp(&tmpfile->o, NULL);
 		return err;
 	}
 
 	tmpfile->fd = open(path, O_RDWR | O_CREAT | O_TRUNC, DEFFILEMODE);
 	if (tmpfile->fd < 0) {
 		err = -errno;
-		tmpfile_close_op(&tmpfile->o, NULL);
+		tmpfile_closeOp(&tmpfile->o, NULL);
 		return err;
 	}
 
 	err = lookup(path, NULL, &tmpfile->oid);
 	if (err < 0) {
-		tmpfile_close_op(&tmpfile->o, NULL);
+		tmpfile_closeOp(&tmpfile->o, NULL);
 		return err;
 	}
 
@@ -171,7 +169,7 @@ static int tmpfile_open(void)
 }
 
 
-static request_t *tmpfile_open_op(object_t *o, request_t *r)
+static request_t *tmpfile_openOp(object_t *o, request_t *r)
 {
 	TMP_TRACE("open");
 	int err;

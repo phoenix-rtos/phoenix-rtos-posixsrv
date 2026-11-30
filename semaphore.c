@@ -104,7 +104,7 @@ static void _semaphore_enqueue(shared_semaphore_t *sem, request_t *request)
 /*
  * Reserves one of the SEM_NSEMS_MAX slots. Reserving before the object exists
  * keeps two concurrent creates from both passing the check. The reservation is
- * handed to the object once it is created, and released by semaphore_release().
+ * handed to the object once it is created, and released by semaphore_releaseCb().
  */
 static int semaphore_slotGet(void)
 {
@@ -239,7 +239,7 @@ static void semaphore_getValue(shared_semaphore_t *sem, request_t *request)
 }
 
 
-static request_t *semaphore_open_op(object_t *object, request_t *request)
+static request_t *semaphore_openOp(object_t *object, request_t *request)
 {
 	shared_semaphore_t *sem = (shared_semaphore_t *)object;
 
@@ -255,7 +255,7 @@ static request_t *semaphore_open_op(object_t *object, request_t *request)
 }
 
 
-static request_t *semaphore_close_op(object_t *object, request_t *request)
+static request_t *semaphore_closeOp(object_t *object, request_t *request)
 {
 	shared_semaphore_t *sem = (shared_semaphore_t *)object;
 	bool last;
@@ -278,7 +278,7 @@ static request_t *semaphore_close_op(object_t *object, request_t *request)
 		posixsrv_object_put(object);
 	}
 
-	/* balances the reference semaphore_open_op() takes for this handle */
+	/* balances the reference semaphore_openOp() takes for this handle */
 	posixsrv_object_put(object);
 
 	rq_setResponse(request, EOK);
@@ -289,7 +289,7 @@ static request_t *semaphore_close_op(object_t *object, request_t *request)
 /*
  * Latches `unlinked` and claims the link reference when nothing holds
  * the semaphore open. Returns true when the caller now owns that reference
- * and must release it,  otherwise the last semaphore_close_op() will.
+ * and must release it,  otherwise the last semaphore_closeOp() will.
  */
 static bool semaphore_markUnlinked(shared_semaphore_t *sem)
 {
@@ -307,7 +307,7 @@ static bool semaphore_markUnlinked(shared_semaphore_t *sem)
 }
 
 
-static request_t *semaphore_destroy_op(object_t *object, request_t *request)
+static request_t *semaphore_destroyOp(object_t *object, request_t *request)
 {
 	shared_semaphore_t *sem = (shared_semaphore_t *)object;
 	bool unlinked;
@@ -345,7 +345,7 @@ static request_t *semaphore_destroy_op(object_t *object, request_t *request)
 }
 
 
-static request_t *semaphore_unlink_op(object_t *object, request_t *request)
+static request_t *semaphore_unlinkOp(object_t *object, request_t *request)
 {
 	shared_semaphore_t *sem = (shared_semaphore_t *)object;
 
@@ -367,7 +367,7 @@ static request_t *semaphore_unlink_op(object_t *object, request_t *request)
 }
 
 
-static void semaphore_release(object_t *object)
+static void semaphore_releaseCb(object_t *object)
 {
 	shared_semaphore_t *sem = (shared_semaphore_t *)object;
 	request_t *waiter;
@@ -395,7 +395,7 @@ static void semaphore_release(object_t *object)
 }
 
 
-static request_t *semaphore_devctl_op(object_t *object, request_t *request)
+static request_t *semaphore_devctlOp(object_t *object, request_t *request)
 {
 	shared_semaphore_t *sem = (shared_semaphore_t *)object;
 	unsigned long cmd;
@@ -476,7 +476,7 @@ static request_t *semaphore_devctl_op(object_t *object, request_t *request)
 }
 
 
-static void semaphore_timeout(request_t *request)
+static void semaphore_timeoutCb(request_t *request)
 {
 	shared_semaphore_t *sem = (shared_semaphore_t *)request->object;
 
@@ -499,13 +499,13 @@ static void semaphore_timeout(request_t *request)
 
 
 static const operations_t semaphore_ops = {
-	.open = semaphore_open_op,
-	.close = semaphore_close_op,
-	.devctl = semaphore_devctl_op,
-	.timeout = semaphore_timeout,
-	.destroy = semaphore_destroy_op,
-	.unlink = semaphore_unlink_op,
-	.release = semaphore_release,
+	.open = semaphore_openOp,
+	.close = semaphore_closeOp,
+	.devctl = semaphore_devctlOp,
+	.timeoutCb = semaphore_timeoutCb,
+	.destroy = semaphore_destroyOp,
+	.unlink = semaphore_unlinkOp,
+	.releaseCb = semaphore_releaseCb,
 };
 
 
@@ -552,7 +552,7 @@ static int semaphore_create(const char *name, unsigned int value, int mode, int 
 
 	/*
 	 * From here the reservation belongs to the object. Every path below ends
-	 * in semaphore_release(), which returns it.
+	 * in semaphore_releaseCb(), which returns it.
 	 */
 
 	sem->value = value;
@@ -579,14 +579,14 @@ static int semaphore_create(const char *name, unsigned int value, int mode, int 
 
 	/*
 	 * The linked object keeps the initial reference. It is dropped by
-	 * semaphore_destroy_op() or by the last semaphore_close_op() after an unlink.
+	 * semaphore_destroyOp() or by the last semaphore_closeOp() after an unlink.
 	 */
 
 	return EOK;
 }
 
 
-static request_t *semaphore_create_op(object_t *srv, request_t *request)
+static request_t *semaphore_createOp(object_t *srv, request_t *request)
 {
 	int id = 0, ret;
 
@@ -605,7 +605,7 @@ static request_t *semaphore_create_op(object_t *srv, request_t *request)
 
 
 const static operations_t semaphore_control_ops = {
-	.create = semaphore_create_op,
+	.create = semaphore_createOp,
 };
 
 

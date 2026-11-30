@@ -77,37 +77,34 @@ typedef struct _eventry_t {
 } eventry_t;
 
 
-static handler_t sink_create_op, sink_write_op, sink_open_op, sink_close_op;
-static handler_t queue_read_op, queue_write_op, queue_close_op /*, queue_devctl_op*/;
-static handler_t qmx_open_op;
+static handler_t sink_createOp, sink_writeOp, sink_openOp, sink_closeOp;
+static handler_t queue_readOp, queue_writeOp, queue_closeOp /*, queue_devctlOp*/;
+static handler_t qmx_openOp;
 
 
 static operations_t sink_ops = {
-	.handlers = { NULL },
-	.open = sink_open_op,
-	.close = sink_close_op,
-	.write = sink_write_op,
-	.create = sink_create_op,
+	.open = sink_openOp,
+	.close = sink_closeOp,
+	.write = sink_writeOp,
+	.create = sink_createOp,
 };
 
 
-static void queue_timeout_op(request_t *r);
-static void queue_destroy(object_t *o);
+static void queue_timeoutCb(request_t *r);
+static void queue_releaseCb(object_t *o);
 
 static operations_t queue_ops = {
-	.handlers = { NULL },
-	.close = queue_close_op,
-	.write = queue_write_op,
-	.read = queue_read_op,
-	/* .devctl = queue_devctl_op, */
-	.timeout = queue_timeout_op,
-	.release = queue_destroy,
+	.close = queue_closeOp,
+	.write = queue_writeOp,
+	.read = queue_readOp,
+	/* .devctl = queue_devctlOp, */
+	.timeoutCb = queue_timeoutCb,
+	.releaseCb = queue_releaseCb,
 };
 
 
 static operations_t qmx_ops = {
-	.handlers = { NULL },
-	.open = qmx_open_op,
+	.open = qmx_openOp,
 };
 
 
@@ -506,9 +503,9 @@ static evqueue_t *queue_create(void)
 }
 
 
-static void queue_destroy(object_t *o)
+static void queue_releaseCb(object_t *o)
 {
-	TRACE("queue_destroy()");
+	TRACE("queue_releaseCb()");
 
 	evqueue_t *queue = evqueue(o);
 
@@ -661,7 +658,7 @@ static void queue_wakeup(evqueue_t *queue)
 				 * queue, and an armed request detached from queue->requests
 				 * would leave the timeout thread dispatching on a freed object.
 				 * Losing the claim is fine - the response is already set and
-				 * queue_timeout_op() delivers it.
+				 * queue_timeoutCb() delivers it.
 				 */
 				if (rq_timeoutCancel(r) != 0) {
 					LIST_ADD(&filled, r);
@@ -690,9 +687,9 @@ static void queue_wakeup(evqueue_t *queue)
 }
 
 
-static request_t *queue_close_op(object_t *o, request_t *r)
+static request_t *queue_closeOp(object_t *o, request_t *r)
 {
-	TRACE("queue_close_op()");
+	TRACE("queue_closeOp()");
 
 	evqueue_t *queue = evqueue(o);
 	request_t *p;
@@ -743,9 +740,9 @@ static int _queue_readwrite(evqueue_t *queue, evsub_t *subs, int subcnt, event_t
 }
 
 
-static request_t *queue_write_op(object_t *o, request_t *r)
+static request_t *queue_writeOp(object_t *o, request_t *r)
 {
-	TRACE("queue_write_op()");
+	TRACE("queue_writeOp()");
 
 	evqueue_t *queue = evqueue(o);
 	int count = 0;
@@ -775,14 +772,14 @@ static request_t *queue_write_op(object_t *o, request_t *r)
 }
 
 
-static request_t *queue_read_op(object_t *o, request_t *r)
+static request_t *queue_readOp(object_t *o, request_t *r)
 {
-	return queue_write_op(o, r);
+	return queue_writeOp(o, r);
 }
 
 
 #if 0
-static request_t *queue_devctl_op(object_t *o, request_t *r)
+static request_t *queue_devctlOp(object_t *o, request_t *r)
 {
 	evqueue_t *queue = evqueue(o);
 
@@ -808,9 +805,9 @@ static request_t *queue_devctl_op(object_t *o, request_t *r)
 #endif
 
 
-static void queue_timeout_op(request_t *r)
+static void queue_timeoutCb(request_t *r)
 {
-	TRACE("queue_timeout_op()");
+	TRACE("queue_timeoutCb()");
 
 	evqueue_t *queue = evqueue(r->object);
 	bool parked;
@@ -841,19 +838,19 @@ static void queue_timeout_op(request_t *r)
 }
 
 
-static request_t *sink_open_op(object_t *o, request_t *r)
+static request_t *sink_openOp(object_t *o, request_t *r)
 {
 	return r;
 }
 
 
-static request_t *sink_close_op(object_t *o, request_t *r)
+static request_t *sink_closeOp(object_t *o, request_t *r)
 {
 	return r;
 }
 
 
-static request_t *sink_create_op(object_t *o, request_t *r)
+static request_t *sink_createOp(object_t *o, request_t *r)
 {
 	evqueue_t *queue;
 
@@ -870,7 +867,7 @@ static request_t *sink_create_op(object_t *o, request_t *r)
 }
 
 
-static request_t *sink_write_op(object_t *o, request_t *r)
+static request_t *sink_writeOp(object_t *o, request_t *r)
 {
 	TRACE("sink_write()");
 
@@ -907,7 +904,7 @@ static request_t *sink_write_op(object_t *o, request_t *r)
 }
 
 
-static request_t *qmx_open_op(object_t *o, request_t *r)
+static request_t *qmx_openOp(object_t *o, request_t *r)
 {
 	evqueue_t *queue;
 

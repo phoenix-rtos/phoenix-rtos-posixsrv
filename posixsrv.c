@@ -144,8 +144,8 @@ void posixsrv_object_put(object_t *o)
 		idtree_remove(&posixsrv_common.objects, &o->linkage);
 		mutexUnlock(posixsrv_common.lock);
 
-		if (o->operations->release != NULL)
-			o->operations->release(o);
+		if (o->operations->releaseCb != NULL)
+			o->operations->releaseCb(o);
 
 		return;
 	}
@@ -395,6 +395,12 @@ void posixsrv_threadMain(void *arg)
 			continue;
 		}
 
+		if ((r->msg.type < 0) || (r->msg.type >= mtCount)) {
+			r->msg.o.err = -EINVAL;
+			msgRespond(port, &r->msg, r->rid);
+			continue;
+		}
+
 		/* no timeout is armed on this one yet */
 		r->timeoutState = rq_timeoutIdle;
 
@@ -455,8 +461,8 @@ void posixsrv_threadRqTimeout(void *arg)
 				/* handlers take subsystem locks - see the LOCK ORDER note */
 				mutexUnlock(posixsrv_common.timeout.lock);
 
-				if (o->operations->timeout != NULL) {
-					o->operations->timeout(r);
+				if (o->operations->timeoutCb != NULL) {
+					o->operations->timeoutCb(r);
 				}
 				else {
 					rq_setResponse(r, -ETIME);
