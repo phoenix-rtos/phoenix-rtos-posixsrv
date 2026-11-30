@@ -395,6 +395,12 @@ void posixsrv_threadMain(void *arg)
 			continue;
 		}
 
+		if ((r->msg.type < 0) || (r->msg.type >= mtCount)) {
+			r->msg.o.err = -EINVAL;
+			msgRespond(port, &r->msg, r->rid);
+			continue;
+		}
+
 		/* no timeout is armed on this one yet */
 		r->timeoutState = rq_timeoutIdle;
 
